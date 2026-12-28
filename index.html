@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>de1adeys: ивенты</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0b1128;--card:#17204a;--line:#2b3872;--text:#f3f6ff;--mute:#a4b0dc;--gold:#ffc22e;--blue:#35c6f4;--bad:#ff7d9c;--on:var(--blue)}
+body.chance{--on:var(--gold)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#24397f 0,var(--bg) 70%) var(--bg) no-repeat;color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+h1{margin:4px 0 16px;text-align:center;font-size:30px;font-weight:900;letter-spacing:-.02em}
+h1 span{color:var(--gold)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#0a0f24;border:1px solid var(--line);border-radius:18px}
+.tabs button{min-height:50px;border:0;border-radius:13px;background:none;color:var(--mute);font-family:inherit;font-weight:700;font-size:17px;line-height:1;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--on);color:#0a0f24}
+.lead{margin:14px 4px 16px;color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:700;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}
+input,textarea{width:100%;min-width:0;background:#0d1533;color:var(--text);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-family:inherit;font-weight:600;font-size:18px;line-height:1.35}
+textarea{font-size:16px;font-weight:500;min-height:104px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#7f8cbd}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.unit{flex:none;color:var(--mute);font-weight:700}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quick button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:none;color:var(--text);font-family:inherit;font-weight:600;font-size:15px;line-height:1;cursor:pointer}
+.quick button.on{border-color:var(--on);color:var(--on)}
+.hint{margin:9px 0 0;color:var(--mute);font-size:14px}
+.err{margin:9px 0 0;color:var(--bad);font-size:14px;font-weight:600}
+.actions{display:grid;gap:10px;margin-top:18px}
+.actions button{min-height:54px;border-radius:16px;font-family:inherit;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
+#launch{border:0;background:var(--on);color:#0a0f24}
+#save{border:1.5px solid var(--line);background:none;color:var(--text);font-weight:700}
+#launch:disabled{opacity:.45;cursor:default}
+#note{text-align:center;min-height:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>de1a<span>deys</span></h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-timer" data-mode="timer">⏱ Ивент</button>
+    <button role="tab" id="t-chance" data-mode="chance">🎲 Шанс</button>
+  </div>
+  <p class="lead" id="lead"></p>
+
+  <section class="box">
+    <label for="price">Цена сообщения</label>
+    <div class="row"><input id="price" inputmode="numeric" autocomplete="off" maxlength="5"><span class="unit">⭐️ звёзд</span></div>
+    <p class="hint">0 — бесплатно</p>
+    <p class="err" id="e-price" role="alert" hidden>Целое число от 0 до 10000</p>
+  </section>
+
+  <section class="box" id="b-chance">
+    <label for="chance">Шанс подарка с сообщения</label>
+    <div class="row"><input id="chance" inputmode="decimal" autocomplete="off" maxlength="7"><span class="unit">%</span></div>
+    <div class="quick" data-for="chance"><button data-v="0.2">0,2%</button><button data-v="0.5">0,5%</button><button data-v="1.5">1,5%</button><button data-v="5">5%</button></div>
+    <p class="hint" id="avg"></p>
+    <p class="err" id="e-chance" role="alert" hidden>Число больше 0 и до 100, например 0,2</p>
+  </section>
+
+  <section class="box" id="b-duration">
+    <label for="duration">Таймер</label>
+    <div class="row"><input id="duration" autocomplete="off" maxlength="6"><span class="unit">мин:сек</span></div>
+    <div class="quick" data-for="duration"><button data-v="1:00">1:00</button><button data-v="2:59">2:59</button><button data-v="4:59">4:59</button><button data-v="9:59">9:59</button></div>
+    <p class="err" id="e-duration" role="alert" hidden>Например 4:59, минимум 10 секунд</p>
+  </section>
+
+  <section class="box">
+    <label for="prizes" id="l-prizes">Подарки</label>
+    <textarea id="prizes" placeholder="Каждый с новой строки: ссылка или текст"></textarea>
+    <p class="hint" id="h-prizes"></p>
+    <p class="err" id="e-prizes" role="alert" hidden></p>
+  </section>
+
+  <div class="actions">
+    <button id="launch"></button>
+    <button id="save">Сохранить без запуска</button>
+  </div>
+  <p class="hint" id="note"></p>
+</main>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const have = +q.get('n') || 0, running = q.get('r') === '1';
+let mode = q.get('m') === 'chance' ? 'chance' : 'timer';
+$('price').value = q.get('p') ?? '1';
+$('chance').value = (q.get('c') ?? '0.2').replace('.', ',');
+$('duration').value = q.get('t') ?? '4:59';
+
+const num = s => +s.trim().replace('%', '').replace(',', '.');
+const good = {
+  price: v => /^\d{1,5}$/.test(v.trim()) && +v <= 10000,
+  chance: v => /^\d{1,3}([.,]\d{1,3})?\s*%?$/.test(v.trim()) && num(v) > 0 && num(v) <= 100,
+  duration: v => { const m = v.trim().match(/^(?:(\d{1,3}):)?(\d{1,5})$/); if (!m || (m[1] && +m[2] > 59)) return false;
+                   const s = (+m[1] || 0) * 60 + +m[2]; return s >= 10 && s <= 86400; }
+};
+function total(text) {            // «Мишка x50» = 50 подарков, как в боте
+  return text.split('\n').map(s => s.trim()).filter(Boolean)
+    .reduce((n, s) => { const m = s.match(/^.+?\s+[xXхХ×*]\s?(\d{1,3})$/); return n + (m ? +m[1] : 1); }, 0);
+}
+const fields = () => ['price', mode === 'chance' ? 'chance' : 'duration'];
+
+function draw() {
+  const ch = mode === 'chance';
+  document.body.classList.toggle('chance', ch);
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-selected', b.dataset.mode === mode);
+  $('b-chance').hidden = !ch; $('b-duration').hidden = ch;
+  $('lead').textContent = ch ? 'Каждое сообщение в чате может сразу принести подарок.'
+                             : 'Побеждает тот, чьё сообщение никто не перебил до конца таймера.';
+  $('l-prizes').textContent = ch ? 'Подарки' : 'Призы';
+  $('launch').textContent = ch ? '🚀 Запустить шанс' : '🚀 Создать ивент';
+  $('launch').disabled = running;
+  $('note').textContent = running ? 'В чате уже идёт ивент. Остановить его можно в панели бота.' : '';
+  const n = total($('prizes').value);
+  $('h-prizes').textContent = n ? 'Всего: ' + n
+    : (have ? 'Сейчас в боте: ' + have + '. Оставьте пустым, чтобы не менять.' : 'Пока не добавлены.')
+      + (ch ? ' Много одинаковых: Мишка x50' : ' Первая строка — победителю.');
+  $('avg').textContent = good.chance($('chance').value)
+    ? 'В среднем один подарок на ' + Math.round(100 / num($('chance').value)).toLocaleString('ru') + ' сообщ.' : '';
+  for (const g of document.querySelectorAll('.quick')) for (const b of g.children)
+    b.classList.toggle('on', b.dataset.v === $(g.dataset.for).value.trim().replace(',', '.'));
+}
+function check(action) {
+  let bad = null;
+  for (const f of fields()) { const ok = good[f]($(f).value); $('e-' + f).hidden = ok; if (!ok) bad = bad || f; }
+  const n = total($('prizes').value), max = mode === 'chance' ? 200 : 10;
+  const msg = n > max ? 'Слишком много: здесь можно до ' + max
+            : action === 'launch' && !n && !have ? 'Добавьте хотя бы один подарок' : '';
+  $('e-prizes').textContent = msg; $('e-prizes').hidden = !msg; if (msg) bad = bad || 'prizes';
+  if (bad) $(bad).focus();
+  return !bad;
+}
+function send(action) {
+  if (!check(action)) return;
+  const data = {action, mode, price: $('price').value.trim(), prizes: $('prizes').value.trim()};
+  if (mode === 'chance') data.chance = $('chance').value.trim(); else data.duration = $('duration').value.trim();
+  const text = JSON.stringify(data);
+  if (new Blob([text]).size > 4096) { $('e-prizes').textContent = 'Список слишком длинный. Пришлите призы боту в чат.'; $('e-prizes').hidden = false; return; }
+  if (!tg || !tg.platform || tg.platform === 'unknown') { $('note').textContent = 'Откройте мини-апп кнопкой в чате с ботом.'; return; }
+  tg.sendData(text);
+}
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = b.dataset.mode; for (const e of document.querySelectorAll('.err')) e.hidden = true; draw(); };
+for (const g of document.querySelectorAll('.quick')) for (const b of g.children)
+  b.onclick = () => { const i = $(g.dataset.for); i.value = g.dataset.for === 'chance' ? b.dataset.v.replace('.', ',') : b.dataset.v; $('e-' + i.id).hidden = true; draw(); };
+document.addEventListener('input', e => { const x = $('e-' + e.target.id); if (x) x.hidden = true; draw(); });
+$('launch').onclick = () => send('launch'); $('save').onclick = () => send('save');
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0b1128'); tg.setBackgroundColor('#0b1128'); } catch (e) {} }
+draw();
+</script>
+</body>
+</html>
